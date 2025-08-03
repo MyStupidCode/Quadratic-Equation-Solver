@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quadratic Equation Solver</title>
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+  </script>
+  <style>
+    body {
+      font-family: 'Georgia', serif;
+      background-color: #f4f4f4;
+      color: #222;
+      transition: background 0.3s, color 0.3s;
+      padding: 2rem;
+    }
+
+    .dark-mode {
+      background-color: #1e1e2f;
+      color: #eee;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background-color: #e9e9ef;
+      border-radius: 10px;
+      padding: 2rem;
+      transition: background 0.3s;
+    }
+
+    .dark-mode .container {
+      background-color: #2c2c3c;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+
+    input {
+      width: 60px;
+      padding: 5px;
+      font-size: 1.2rem;
+      text-align: center;
+      border-radius: 5px;
+      border: 1px solid #999;
+    }
+
+    button {
+      padding: 8px 16px;
+      font-size: 1rem;
+      margin: 0.5rem;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      background-color: #007bff;
+      color: white;
+      transition: background 0.3s;
+    }
+
+    .toggle {
+      float: right;
+    }
+
+    .light-btn, .dark-btn {
+      background-color: #ccc;
+      color: #000;
+      margin-left: 5px;
+    }
+
+    .dark-mode .light-btn, .dark-mode .dark-btn {
+      background-color: #444;
+      color: #fff;
+    }
+
+    #output {
+      font-size: 1.3rem;
+      margin-top: 2rem;
+    }
+
+    .equation {
+      font-size: 1.5rem;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="toggle">
+  <button class="light-btn" onclick="setMode('light')">☀️ Light</button>
+  <button class="dark-btn" onclick="setMode('dark')">🌙 Dark</button>
+</div>
+
+<h2 style="text-align:center;">Quadratic Equation Solver</h2>
+
+<div class="equation" id="equationText">
+  \( x^2 + 2x + 1 = 0 \)
+</div>
+
+<div class="container">
+  <div class="input-row">
+    <label>a: <input id="a" value="1"></label>
+    <label>b: <input id="b" value="2"></label>
+    <label>c: <input id="c" value="1"></label>
+  </div>
+  <div style="text-align:center;">
+    <button onclick="solve()">Solve</button>
+  </div>
+  <div id="output"></div>
+</div>
+
+<script>
+function setMode(mode) {
+  document.body.classList.toggle('dark-mode', mode === 'dark');
+}
+
+function gcd(a, b) {
+  return b ? gcd(b, a % b) : a;
+}
+
+function simplifyFraction(n, d) {
+  const g = gcd(Math.abs(n), Math.abs(d));
+  return [n / g, d / g];
+}
+
+function parseInput(input) {
+  if (input.includes('/')) {
+    const [num, denom] = input.split('/').map(Number);
+    return num / denom;
+  }
+  return parseFloat(input);
+}
+
+function simplifySqrt(n) {
+  let outside = 1;
+  let inside = n;
+
+  for (let i = 2; i * i <= inside; i++) {
+    while (inside % (i * i) === 0) {
+      inside /= i * i;
+      outside *= i;
+    }
+  }
+
+  if (inside === 1) {
+    return { root: outside, isIrrational: false };
+  } else {
+    return { root: `${outside === 1 ? '' : outside}\\sqrt{${inside}}`, isIrrational: true };
+  }
+}
+
+function simplifyDecimal(val) {
+  return Number.isInteger(val) ? val : parseFloat(val.toFixed(6));
+}
+
+function updateEquationText(a, b, c) {
+  const aStr = a === 1 ? '' : a === -1 ? '-' : a;
+  const bStr = b === 0 ? '' : (b > 0 ? `+ ${b === 1 ? '' : b}x` : `- ${Math.abs(b) === 1 ? '' : Math.abs(b)}x`);
+  const cStr = c === 0 ? '' : (c > 0 ? `+ ${c}` : `- ${Math.abs(c)}`);
+  const eq = `${aStr}x^2 ${bStr} ${cStr}`.replace(/\s+/g, ' ').trim();
+  document.getElementById('equationText').innerHTML = `\\(${eq} = 0\\)`;
+  MathJax.typeset();
+}
+
+function solve() {
+  let aRaw = document.getElementById('a').value;
+  let bRaw = document.getElementById('b').value;
+  let cRaw = document.getElementById('c').value;
+
+  let a = parseInput(aRaw);
+  let b = parseInput(bRaw);
+  let c = parseInput(cRaw);
+
+  updateEquationText(aRaw, bRaw, cRaw);
+
+  const D = b * b - 4 * a * c;
+  const denom = 2 * a;
+  let steps = `\\[ x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\]`;
+  steps += `\\[ x = \\frac{-(${bRaw}) \\pm \\sqrt{(${bRaw})^2 - 4(${aRaw})(${cRaw})}}{2(${aRaw})} \\]`;
+
+  const num = -b;
+  const rootRaw = b * b - 4 * a * c;
+
+  if (D < 0) {
+    const Dabs = -D;
+    const sqrtObj = simplifySqrt(Dabs);
+    const rootPart = sqrtObj.isIrrational ? `\\frac{\\sqrt{${Dabs}}}{${denom}}` : `\\frac{${sqrtObj.root}}{${denom}}`;
+    const realPart = simplifyDecimal(num / denom);
+    steps += `\\[ x = \\frac{${simplifyDecimal(num)} \\pm \\sqrt{${-D}}}{${denom}} \\]`;
+    steps += `\\[ \\text{Discriminant is negative. Complex roots:} \\]`;
+    steps += `\\[ x_1 = ${realPart} + ${rootPart}i, \\quad x_2 = ${realPart} - ${rootPart}i \\]`;
+  } else if (D === 0) {
+    const root = simplifyDecimal(num / denom);
+    steps += `\\[ x = \\frac{${simplifyDecimal(num)}}{${denom}} \\]`;
+    steps += `\\[ \\text{There is only one answer: } x = ${root} \\]`;
+  } else {
+    const sqrtObj = simplifySqrt(D);
+    const rootPart = sqrtObj.isIrrational ? `\\frac{\\sqrt{${D}}}{${denom}}` : simplifyDecimal(sqrtObj.root / denom);
+    const realPart = simplifyDecimal(num / denom);
+    steps += `\\[ x = \\frac{${simplifyDecimal(num)} \\pm \\sqrt{${D}}}{${denom}} \\]`;
+
+    if (sqrtObj.isIrrational) {
+      steps += `\\[ x_1 = ${realPart} + ${rootPart}, \\quad x_2 = ${realPart} - ${rootPart} \\]`;
+    } else {
+      const x1 = simplifyDecimal((num + sqrtObj.root) / denom);
+      const x2 = simplifyDecimal((num - sqrtObj.root) / denom);
+      steps += `\\[ x_1 = ${x1}, \\quad x_2 = ${x2} \\]`;
+    }
+  }
+
+  document.getElementById('output').innerHTML = steps;
+  MathJax.typeset();
+}
+</script>
+</body>
+</html>
